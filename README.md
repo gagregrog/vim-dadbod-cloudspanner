@@ -84,6 +84,16 @@ vim.g.dbs = {
 Then `:DBUI` opens the connections sidebar; queries from `.sql` buffers run via
 `<Leader>S` (dadbod-ui's default execute binding) or `:%DB`.
 
+## Table helpers
+
+The plugin ships default `g:db_ui_table_helpers.cloudspanner` entries so that
+expanding a table in the dadbod-ui drawer offers `List`, `Columns`, `Indexes`,
+`Primary Keys`, `Foreign Keys`, `Count`, and `Sample` — all backed by
+Spanner's `INFORMATION_SCHEMA`.
+
+Override any individual entry by setting `g:db_ui_table_helpers.cloudspanner`
+in your config — user entries win.
+
 ## Troubleshooting
 
 ### `:checkhealth dadbod-cloudspanner` says `spanner-cli not found on PATH`
