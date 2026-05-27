@@ -84,15 +84,68 @@ vim.g.dbs = {
 Then `:DBUI` opens the connections sidebar; queries from `.sql` buffers run via
 `<Leader>S` (dadbod-ui's default execute binding) or `:%DB`.
 
-## Completion (vim-dadbod-completion)
+## Completion (nvim-cmp)
 
-If you have [vim-dadbod-completion](https://github.com/kristijanhusak/vim-dadbod-completion)
-installed, this plugin registers a cloudspanner scheme with it so you get
-table and column completion in `.sql` / `.dbout` buffers. Spanner's
-`INFORMATION_SCHEMA.COLUMNS` is used for introspection, and the parser
-handles `spanner-cli --table` output.
+This plugin ships its own SQL-aware [nvim-cmp](https://github.com/hrsh7th/nvim-cmp)
+source — `vim-dadbod-cloudspanner-completion` — that returns context-appropriate
+completions:
 
-No setup required — the override installs lazily on first SQL-buffer entry.
+- After `FROM` / `JOIN` / `UPDATE` / `INSERT INTO`: tables only
+- After `SELECT` / `WHERE` / `SET` / `ON` / `BY` / `HAVING`: columns scoped
+  to the tables in scope (parsed from `FROM` clauses of the surrounding
+  statement), plus aliases
+- After `alias.` or `table.`: columns of that table only (alias-aware)
+- Otherwise: tables + SQL keywords + columns from in-scope `FROM` tables
+
+Tables are pre-fetched on SQL buffer entry; per-table column lists are
+fetched lazily on first request and cached for the session.
+
+### Setup
+
+After `cmp.setup({...})` in your nvim-cmp config:
+
+```lua
+require('vim_dadbod_cloudspanner_completion').setup()
+
+cmp.setup.filetype({ 'sql', 'dbout' }, {
+  sources = cmp.config.sources(
+    { { name = 'vim-dadbod-cloudspanner-completion' } },   -- priority group 1
+    {                                            -- group 2: fallback
+      { name = 'vim-dadbod-completion' },
+      { name = 'buffer' },
+    }
+  ),
+})
+```
+
+Putting `vim-dadbod-cloudspanner-completion` in a separate priority group means it
+takes over for cloudspanner buffers but other DB schemes (mysql/postgres
+etc) fall through to `vim-dadbod-completion`.
+
+### Debugging
+
+```vim
+" Confirm the cmp source is registered (returns true once setup() has run).
+:lua print(require('vim_dadbod_cloudspanner_completion').setup())
+
+" Drop the in-memory table/column cache for the current session.
+:lua require('vim_dadbod_cloudspanner_completion').clear_cache()
+
+" Print what the SQL context parser sees at the cursor — position,
+" from_tables, alias_map, qualifier. Invaluable when completion picks the
+" wrong category at the cursor.
+:lua print(vim.inspect(require('vim_dadbod_cloudspanner_completion.context').analyze(
+\  vim.api.nvim_get_current_buf(),
+\  vim.api.nvim_get_current_line():sub(1, vim.fn.col('.') - 1)
+\)))
+```
+
+### Limitations
+
+The SQL context parser is heuristic — regex-style tokenization, not a real
+grammar. Subqueries, CTEs, and deeply nested parens may be parsed
+approximately. Open an issue (with the output of the `context.analyze`
+debug command above) if completion misbehaves.
 
 ## Table helpers
 
