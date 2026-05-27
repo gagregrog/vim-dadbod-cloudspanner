@@ -19,7 +19,7 @@ Works with [vim-dadbod-ui](https://github.com/kristijanhusak/vim-dadbod-ui).
   -- Eager so the autoload adapter and :checkhealth are discoverable on rtp
   -- before :DB / :DBUI is invoked. Nothing actually runs at load time — only
   -- files are added to the runtimepath.
-  "your-user/vim-dadbod-cloudspanner",
+  "gagregrog/vim-dadbod-cloudspanner",
   lazy = false,
   build = function()
     require("dadbod-cloudspanner.install").install()
