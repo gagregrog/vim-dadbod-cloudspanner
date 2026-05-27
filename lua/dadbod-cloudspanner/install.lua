@@ -31,10 +31,7 @@ function M.ensure()
 end
 
 function M.install()
-  if M.is_installed() then
-    vim.notify("[dadbod-cloudspanner] spanner-cli is already installed", vim.log.levels.INFO)
-    return
-  end
+  if M.is_installed() then return end
 
   if executable("go") then
     vim.notify("[dadbod-cloudspanner] installing spanner-cli via `go install`...", vim.log.levels.INFO)
