@@ -84,6 +84,16 @@ vim.g.dbs = {
 Then `:DBUI` opens the connections sidebar; queries from `.sql` buffers run via
 `<Leader>S` (dadbod-ui's default execute binding) or `:%DB`.
 
+## Completion (vim-dadbod-completion)
+
+If you have [vim-dadbod-completion](https://github.com/kristijanhusak/vim-dadbod-completion)
+installed, this plugin registers a cloudspanner scheme with it so you get
+table and column completion in `.sql` / `.dbout` buffers. Spanner's
+`INFORMATION_SCHEMA.COLUMNS` is used for introspection, and the parser
+handles `spanner-cli --table` output.
+
+No setup required — the override installs lazily on first SQL-buffer entry.
+
 ## Table helpers
 
 The plugin ships default `g:db_ui_table_helpers.cloudspanner` entries so that
