@@ -16,18 +16,10 @@ Works with [vim-dadbod-ui](https://github.com/kristijanhusak/vim-dadbod-ui).
 
 ```lua
 {
-  -- Eager so the autoload adapter and :checkhealth are discoverable on rtp
-  -- before :DB / :DBUI is invoked. Nothing actually runs at load time — only
-  -- files are added to the runtimepath.
   "gagregrog/vim-dadbod-cloudspanner",
-  lazy = false,
+  lazy = false, -- see "Why eager?" below
   build = function()
     require("dadbod-cloudspanner.install").install()
-  end,
-  config = function()
-    -- Idempotent fallback: ensures spanner-cli is installed on first load
-    -- when `build` was skipped (e.g. local `dir = ...` plugins).
-    require("dadbod-cloudspanner.install").ensure()
   end,
 },
 {
@@ -43,11 +35,10 @@ Works with [vim-dadbod-ui](https://github.com/kristijanhusak/vim-dadbod-ui).
 
 Verify with `:checkhealth dadbod-cloudspanner`.
 
-> **Why is the adapter not a `dependency` of vim-dadbod?** If it were, lazy.nvim
-> wouldn't add its `lua/` and `autoload/` to runtimepath until the parent's
-> trigger (`:DB`) fired — which means `:checkhealth dadbod-cloudspanner`
-> couldn't find the healthcheck, and dadbod itself couldn't find the adapter
-> on the first `:DB` invocation. Loading it eagerly is essentially free.
+> **Why eager?** Lazy-loading via `dependencies` defers adding `lua/` and
+> `autoload/` to the runtimepath until vim-dadbod itself loads. That breaks
+> both `:checkhealth dadbod-cloudspanner` and the first `:DB` invocation.
+> Loading eagerly only adds files to rtp — no code runs.
 
 ## URLs
 
@@ -118,22 +109,16 @@ cmp.setup.filetype({ 'sql', 'dbout' }, {
 })
 ```
 
-Putting `vim-dadbod-cloudspanner-completion` in a separate priority group means it
-takes over for cloudspanner buffers but other DB schemes (mysql/postgres
-etc) fall through to `vim-dadbod-completion`.
-
 ### Debugging
 
 ```vim
-" Confirm the cmp source is registered (returns true once setup() has run).
+" Re-register the source (returns true on success).
 :lua print(require('vim_dadbod_cloudspanner_completion').setup())
 
-" Drop the in-memory table/column cache for the current session.
+" Clear the in-memory table/column cache.
 :lua require('vim_dadbod_cloudspanner_completion').clear_cache()
 
-" Print what the SQL context parser sees at the cursor — position,
-" from_tables, alias_map, qualifier. Invaluable when completion picks the
-" wrong category at the cursor.
+" Inspect what the SQL parser sees at the cursor.
 :lua print(vim.inspect(require('vim_dadbod_cloudspanner_completion.context').analyze(
 \  vim.api.nvim_get_current_buf(),
 \  vim.api.nvim_get_current_line():sub(1, vim.fn.col('.') - 1)
@@ -163,13 +148,15 @@ in your config — user entries win.
 
 The `build` hook didn't successfully install it. Common causes:
 
-- **Local `dir = ...` plugins skip `build` on first registration.** Lazy.nvim
-  runs `build` as part of the install task — but for local plugins there is
-  no install task because the source already exists on disk. The `config`
-  hook above papers over this, but if you removed it, run:
+- **You're using a local `dir = ...` or `dev = true` spec.** Lazy skips
+  `build` for local plugins (no install task). Either run `:Lazy build
+  vim-dadbod-cloudspanner` once, or add an `ensure()` config hook to your
+  spec to auto-install on every load:
 
-  ```vim
-  :Lazy build vim-dadbod-cloudspanner
+  ```lua
+  config = function()
+    require("dadbod-cloudspanner.install").ensure()
+  end,
   ```
 
 - **Go isn't on nvim's PATH.** nvim inherits its shell environment at launch.
